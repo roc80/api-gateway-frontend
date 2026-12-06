@@ -133,10 +133,10 @@ const RoleList: React.FC = () => {
             />
           </CrudForm>
         )}
-        toolbarActions={
+        toolbarActionsRender={(actionRef) => (
           <CrudForm
             trigger={<a type="primary">新建角色</a>}
-            onOk={() => window.location.reload()}
+            onOk={() => actionRef.current?.reload()}
             values={{}}
             title="新建角色"
             submitFn={async (data: API.RoleUpsertDto) => {
@@ -161,7 +161,7 @@ const RoleList: React.FC = () => {
               rules={[{ required: true, message: '请输入角色名称！' }]}
             />
           </CrudForm>
-        }
+        )}
       />
     </>
   );
