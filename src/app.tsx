@@ -10,16 +10,17 @@ import defaultSettings from '../config/defaultSettings';
 import { errorConfig } from './requestErrorConfig';
 
 const API_BASE_URL = process.env.UMI_API_BASE_URL;
-
-// 在开发环境输出环境配置信息
-console.log('当前环境配置:', {
-  NODE_ENV: process.env.NODE_ENV,
-  UMI_ENV: process.env.UMI_ENV,
-  baseURL: API_BASE_URL,
-});
-
 const isDev = process.env.NODE_ENV === 'development';
 const loginPath = '/user/login';
+
+// 在开发环境输出环境配置信息
+if (isDev) {
+  console.log('当前环境配置:', {
+    NODE_ENV: process.env.NODE_ENV,
+    UMI_ENV: process.env.UMI_ENV,
+    baseURL: API_BASE_URL,
+  });
+}
 
 /**
  * @see https://umijs.org/docs/api/runtime-config#getinitialstate
@@ -32,28 +33,18 @@ export async function getInitialState(): Promise<{
 }> {
   const fetchUserInfo = async () => {
     try {
-      console.log('正在获取当前用户信息...');
       const userInfo = await queryCurrentUser({
         skipErrorHandler: true,
       });
-      console.log('获取用户信息成功:', userInfo);
+      if (isDev) {
+        console.log('获取用户信息成功:', userInfo);
+      }
       return userInfo;
     } catch (error: any) {
       console.warn('获取用户信息失败:', error);
-
-      // 如果是 401 错误，说明未认证或 token 失效
-      if (error?.response?.status === 401) {
-        console.log('用户未认证或登录已过期，跳转到登录页面');
-        // 只有当前不在登录页面时才跳转
-        if (history.location.pathname !== loginPath) {
-          history.push(loginPath);
-        }
-      } else {
-        // 其他错误，也尝试跳转到登录页面
-        console.log('其他认证错误，跳转到登录页面');
-        if (history.location.pathname !== loginPath) {
-          history.push(loginPath);
-        }
+      // 未认证、token 失效或其他认证错误：跳转到登录页面（仅在非登录页时）
+      if (history.location.pathname !== loginPath) {
+        history.push(loginPath);
       }
       return undefined;
     }
@@ -79,9 +70,6 @@ export const layout: RunTimeLayoutConfig = ({
       render: (_, avatarChildren) => {
         return <AvatarDropdown>{avatarChildren}</AvatarDropdown>;
       },
-    },
-    waterMarkProps: {
-
     },
     footerRender: () => <Footer />,
     onPageChange: () => {
