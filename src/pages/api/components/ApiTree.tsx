@@ -1,26 +1,47 @@
-import { useRequest, useModel } from '@umijs/max';
-import { Tree, Card, Input, Empty, Spin, Button, Modal, Form, message, Space, Popconfirm } from 'antd';
-import type { TreeProps } from 'antd';
-import { useState, useMemo, useCallback, useEffect, useRef } from 'react';
-import { searchInterfaces, create, deleteUsingDelete } from '@/services/api-gateway/interfaceController';
 import {
-  FolderOutlined,
-  FolderOpenOutlined,
   ApiOutlined,
-  PlusOutlined,
   DeleteOutlined,
+  FolderOpenOutlined,
+  FolderOutlined,
+  PlusOutlined,
 } from '@ant-design/icons';
+import { useModel, useRequest } from '@umijs/max';
+import type { TreeProps } from 'antd';
+import {
+  Button,
+  Card,
+  Empty,
+  Form,
+  Input,
+  Modal,
+  message,
+  Popconfirm,
+  Space,
+  Spin,
+  Tree,
+} from 'antd';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  create,
+  deleteUsingDelete,
+  searchInterfaces,
+} from '@/services/api-gateway/interfaceController';
 
 interface ApiTreeProps {
-  onSelectInterface: (interfaceId: number) => void;
+  onSelectInterface: (interfaceId: number | null) => void;
   selectedInterfaceId: number | null;
   onWidthChange?: (width: number) => void;
 }
 
+// 复用同一个 canvas，避免每次测量文本都重新创建
+let measureCanvas: HTMLCanvasElement | null = null;
+
 // 计算文本宽度的辅助函数
 const measureTextWidth = (text: string, fontSize: number = 14): number => {
-  const canvas = document.createElement('canvas');
-  const context = canvas.getContext('2d');
+  if (!measureCanvas) {
+    measureCanvas = document.createElement('canvas');
+  }
+  const context = measureCanvas.getContext('2d');
   if (!context) return 0;
   context.font = `${fontSize}px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif`;
   return context.measureText(text).width;
@@ -45,15 +66,17 @@ const ApiTree: React.FC<ApiTreeProps> = ({
   const [messageApi, contextHolder] = message.useMessage();
 
   // 获取所有接口（不分页，获取全部）
-  const { data, loading, run: refetch } = useRequest(
+  const {
+    data,
+    loading,
+    run: refetch,
+  } = useRequest(
     async () => {
-      const response = await searchInterfaces({
+      return await searchInterfaces({
         page: 1,
         size: 1000,
         request: {},
       });
-      console.log('searchInterfaces response:', response);
-      return response;
     },
     {
       onError: () => {
@@ -94,8 +117,8 @@ const ApiTree: React.FC<ApiTreeProps> = ({
     maxWidth = Math.max(maxWidth, searchPlaceholderWidth);
 
     // 3. 树节点内容宽度
-    if (data && (Array.isArray(data) ? data : data?.data || []).length > 0) {
-      Object.entries(groupedData).forEach(([category, items]: [string, any[]]) => {
+    Object.entries(groupedData).forEach(
+      ([category, items]: [string, any[]]) => {
         // 分类名称宽度: 图标(24px) + 分类名 + 数量
         const categoryText = `${category} (${items.length})`;
         const categoryWidth = 24 + 8 + measureTextWidth(categoryText, 14);
@@ -103,11 +126,12 @@ const ApiTree: React.FC<ApiTreeProps> = ({
 
         // 接口名称宽度: 图标(16px) + 间距(8px) + 接口名 + 删除按钮(20px) + 间距
         items.forEach((item) => {
-          const nameWidth = 16 + 8 + measureTextWidth(item.name || '', 14) + 20 + 8;
+          const nameWidth =
+            16 + 8 + measureTextWidth(item.name || '', 14) + 20 + 8;
           maxWidth = Math.max(maxWidth, nameWidth);
         });
-      });
-    }
+      },
+    );
 
     // 添加内边距
     const totalWidth = maxWidth + 48; // 48px 为左右内边距
@@ -116,28 +140,50 @@ const ApiTree: React.FC<ApiTreeProps> = ({
     const finalWidth = Math.max(200, Math.min(500, totalWidth));
 
     onWidthChange?.(finalWidth);
-  }, [groupedData, onWidthChange, data]);
+  }, [groupedData, onWidthChange]);
+
+  // 删除接口
+  const handleDelete = useCallback(
+    async (interfaceId: number, e: React.MouseEvent) => {
+      e.stopPropagation();
+      try {
+        await deleteUsingDelete({ id: interfaceId });
+        messageApi.success('删除成功');
+        // 如果删除的是当前选中的接口，清空选中状态
+        if (selectedInterfaceId === interfaceId) {
+          onSelectInterface(null); // 触发清空
+        }
+        refetch();
+      } catch (error: any) {
+        messageApi.error(error.message || '删除失败');
+      }
+    },
+    [selectedInterfaceId, refetch, messageApi, onSelectInterface],
+  );
 
   // 过滤并转换为 Tree 数据
   const treeData: any[] = useMemo(() => {
     const searchLower = searchValue.toLowerCase();
 
     return Object.entries(groupedData)
-      .filter(([category]) =>
-        category.toLowerCase().includes(searchLower),
-      )
+      .filter(([category]) => category.toLowerCase().includes(searchLower))
       .map(([category, items]) => {
         // 过滤接口名称匹配的项
-        const filteredItems = items.filter((item: any) =>
-          item.name?.toLowerCase().includes(searchLower) ||
-          item.code?.toLowerCase().includes(searchLower),
+        const filteredItems = items.filter(
+          (item: any) =>
+            item.name?.toLowerCase().includes(searchLower) ||
+            item.code?.toLowerCase().includes(searchLower),
         );
 
         return {
           title: (
-            <div style={{ width: '100%', display: 'flex', alignItems: 'center' }}>
+            <div
+              style={{ width: '100%', display: 'flex', alignItems: 'center' }}
+            >
               <FolderOutlined style={{ marginRight: 8, color: '#1890ff' }} />
-              <span>{category} ({filteredItems.length})</span>
+              <span>
+                {category} ({filteredItems.length})
+              </span>
             </div>
           ),
           key: `category-${category}`,
@@ -168,7 +214,12 @@ const ApiTree: React.FC<ApiTreeProps> = ({
                   cancelText="取消"
                 >
                   <DeleteOutlined
-                    style={{ fontSize: 12, color: '#ff4d4f', padding: '4px', cursor: 'pointer' }}
+                    style={{
+                      fontSize: 12,
+                      color: '#ff4d4f',
+                      padding: '4px',
+                      cursor: 'pointer',
+                    }}
                     onClick={(e) => e.stopPropagation()}
                   />
                 </Popconfirm>
@@ -183,18 +234,16 @@ const ApiTree: React.FC<ApiTreeProps> = ({
         } as any;
       })
       .filter((node: any) => node.children && node.children.length > 0);
-    // 调试：打印树数据
-    console.log('ApiTree - treeData:', treeData);
-    console.log('ApiTree - groupedData:', groupedData);
-    return treeData;
-  }, [groupedData, searchValue]);
+  }, [groupedData, searchValue, handleDelete]);
 
   // 展开所有包含选中项的父节点
   const handleExpand: TreeProps['onExpand'] = (expandedKeysValue) => {
     setExpandedKeys(expandedKeysValue);
     // 同步更新全部展开状态
     const allKeys = treeData.map((node: any) => node.key);
-    setIsAllExpanded(expandedKeysValue.length === allKeys.length && allKeys.length > 0);
+    setIsAllExpanded(
+      expandedKeysValue.length === allKeys.length && allKeys.length > 0,
+    );
   };
 
   // 选中节点（分类节点展开/折叠，接口节点选中）
@@ -203,12 +252,14 @@ const ApiTree: React.FC<ApiTreeProps> = ({
     if (!info.node.isLeaf) {
       const key = info.node.key as string;
       const newExpandedKeys = expandedKeys.includes(key)
-        ? expandedKeys.filter(k => k !== key)
+        ? expandedKeys.filter((k) => k !== key)
         : [...expandedKeys, key];
       setExpandedKeys(newExpandedKeys);
       // 同步更新全部展开状态
       const allKeys = treeData.map((node: any) => node.key);
-      setIsAllExpanded(newExpandedKeys.length === allKeys.length && allKeys.length > 0);
+      setIsAllExpanded(
+        newExpandedKeys.length === allKeys.length && allKeys.length > 0,
+      );
       // 清除分类节点的选中状态
       info.node.selected = false;
       return;
@@ -219,22 +270,6 @@ const ApiTree: React.FC<ApiTreeProps> = ({
       onSelectInterface(interfaceId);
     }
   };
-
-  // 删除接口
-  const handleDelete = useCallback(async (interfaceId: number, e: React.MouseEvent) => {
-    e.stopPropagation();
-    try {
-      await deleteUsingDelete({ id: interfaceId });
-      messageApi.success('删除成功');
-      // 如果删除的是当前选中的接口，清空选中状态
-      if (selectedInterfaceId === interfaceId) {
-        onSelectInterface(0 as any); // 触发清空
-      }
-      refetch();
-    } catch (error: any) {
-      messageApi.error(error.message || '删除失败');
-    }
-  }, [selectedInterfaceId, refetch, messageApi, onSelectInterface]);
 
   // 切换展开/折叠所有分类
   const toggleExpandAll = useCallback(() => {
@@ -281,7 +316,9 @@ const ApiTree: React.FC<ApiTreeProps> = ({
         title="接口列表"
         size="small"
         style={{ height: '100%' }}
-        styles={{ body: { padding: 8, height: 'calc(100% - 57px)', overflowY: 'auto' } }}
+        styles={{
+          body: { padding: 8, height: 'calc(100% - 57px)', overflowY: 'auto' },
+        }}
         extra={
           <Space size="small">
             <Button
@@ -326,9 +363,7 @@ const ApiTree: React.FC<ApiTreeProps> = ({
             showIcon={false}
             expandedKeys={expandedKeys}
             selectedKeys={
-              selectedInterfaceId
-                ? [`interface-${selectedInterfaceId}`]
-                : []
+              selectedInterfaceId ? [`interface-${selectedInterfaceId}`] : []
             }
             onExpand={handleExpand}
             onSelect={handleSelect}

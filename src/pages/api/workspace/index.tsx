@@ -1,9 +1,9 @@
-import { PageContainer } from '@ant-design/pro-components';
-import { Card, Col, Row, Button } from 'antd';
 import { MenuFoldOutlined, MenuUnfoldOutlined } from '@ant-design/icons';
+import { PageContainer } from '@ant-design/pro-components';
+import { Button, Card, Col, Row } from 'antd';
 import React, { useState } from 'react';
-import ApiTree from '../components/ApiTree';
 import ApiDetailTabs from '../components/ApiDetailTabs';
+import ApiTree from '../components/ApiTree';
 
 /**
  * API 工作区 - 主页面
@@ -20,7 +20,7 @@ const Workspace: React.FC = () => {
   const [isTreeCollapsed, setIsTreeCollapsed] = useState(false);
   const [treeWidth, setTreeWidth] = useState<number>(200); // 默认最小宽度
 
-  const handleSelectInterface = (interfaceId: number) => {
+  const handleSelectInterface = (interfaceId: number | null) => {
     setSelectedInterfaceId(interfaceId);
     setSelectedVersionId(null); // 切换接口时清空版本选择
   };
@@ -39,7 +39,12 @@ const Workspace: React.FC = () => {
         {!isTreeCollapsed && (
           <Col
             flex={`0 0 ${treeWidth}px`}
-            style={{ height: '100%', transition: 'all 0.2s', minWidth: 200, maxWidth: 400 }}
+            style={{
+              height: '100%',
+              transition: 'all 0.2s',
+              minWidth: 200,
+              maxWidth: 400,
+            }}
           >
             <ApiTree
               onSelectInterface={handleSelectInterface}
@@ -62,7 +67,9 @@ const Workspace: React.FC = () => {
         >
           <Button
             type="text"
-            icon={isTreeCollapsed ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
+            icon={
+              isTreeCollapsed ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />
+            }
             onClick={() => setIsTreeCollapsed(!isTreeCollapsed)}
             style={{
               border: '1px solid #d9d9d9',
@@ -73,7 +80,9 @@ const Workspace: React.FC = () => {
 
         {/* 右侧详情面板 */}
         <Col
-          flex={isTreeCollapsed ? '1' : `1 1 calc(100% - ${treeWidth}px - 64px)`}
+          flex={
+            isTreeCollapsed ? '1' : `1 1 calc(100% - ${treeWidth}px - 64px)`
+          }
           style={{ height: '100%', overflowY: 'auto', transition: 'all 0.2s' }}
         >
           {selectedInterfaceId ? (
@@ -84,7 +93,12 @@ const Workspace: React.FC = () => {
             />
           ) : (
             <Card
-              style={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+              style={{
+                height: '100%',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
             >
               <p style={{ color: '#999', textAlign: 'center' }}>
                 请从左侧选择一个接口
