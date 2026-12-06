@@ -112,10 +112,8 @@ export const errorConfig: RequestConfig = {
   // 响应拦截器
   responseInterceptors: [
     (response) => {
-      const { data } = response as unknown as ResponseStructure;
-      if (data?.success === false) {
-        message.error('请求失败！');
-      }
+      // 业务失败（success === false）由 umi 内置拦截器调用 errorThrower 抛出 BizError，
+      // 再由上方 errorHandler 按具体 errorMessage 提示，这里不再重复弹错。
       return response;
     },
   ],
