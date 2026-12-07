@@ -6,8 +6,8 @@ WORKDIR /app
 # 复制 package.json 和 pnpm-lock.yaml
 COPY package.json pnpm-lock.yaml ./
 
-# 安装 pnpm
-RUN npm install -g pnpm
+# 安装 pnpm（锁定大版本，保证与本地及 CI 的 lockfile 行为一致）
+RUN npm install -g pnpm@9
 
 # 安装依赖
 RUN pnpm install --frozen-lockfile
