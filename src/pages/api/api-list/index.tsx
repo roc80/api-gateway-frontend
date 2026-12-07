@@ -1,6 +1,6 @@
 import type { ProColumns } from '@ant-design/pro-components';
 import { ProFormText } from '@ant-design/pro-components';
-import { history, useModel, useRequest } from '@umijs/max';
+import { useModel, useRequest } from '@umijs/max';
 import { message, Popconfirm, theme } from 'antd';
 import React, { useCallback } from 'react';
 import { CrudForm, CrudTable, updateTimeColumn } from '@/components/CrudTable';

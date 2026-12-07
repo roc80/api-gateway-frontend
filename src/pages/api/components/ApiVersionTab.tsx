@@ -90,7 +90,7 @@ const JsonEditor: React.FC<{
       const parsed = JSON.parse(newValue);
       setError('');
       onChange?.(parsed);
-    } catch (err) {
+    } catch {
       setError('JSON 格式错误');
     }
   };
@@ -118,9 +118,6 @@ const JsonEditor: React.FC<{
 
 interface ApiVersionTabProps {
   interfaceId: number;
-  versionId: number | null;
-  onSelectVersion: (versionId: number) => void;
-  onSwitchToDebug?: () => void;
   onVersionChange?: () => void;
 }
 
@@ -129,9 +126,6 @@ interface ApiVersionTabProps {
  */
 const ApiVersionTab: React.FC<ApiVersionTabProps> = ({
   interfaceId,
-  versionId,
-  onSelectVersion,
-  onSwitchToDebug,
   onVersionChange,
 }) => {
   const actionRef = useRef<ActionType>();

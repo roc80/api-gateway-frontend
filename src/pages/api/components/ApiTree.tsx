@@ -1,7 +1,6 @@
 import {
   ApiOutlined,
   DeleteOutlined,
-  FolderOpenOutlined,
   FolderOutlined,
   PlusOutlined,
 } from '@ant-design/icons';
@@ -20,7 +19,7 @@ import {
   Spin,
   Tree,
 } from 'antd';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   create,
   deleteUsingDelete,
@@ -247,7 +246,7 @@ const ApiTree: React.FC<ApiTreeProps> = ({
   };
 
   // 选中节点（分类节点展开/折叠，接口节点选中）
-  const handleSelect: TreeProps['onSelect'] = (selectedKeys, info: any) => {
+  const handleSelect: TreeProps['onSelect'] = (_selectedKeys, info: any) => {
     // 分类节点：展开/折叠
     if (!info.node.isLeaf) {
       const key = info.node.key as string;

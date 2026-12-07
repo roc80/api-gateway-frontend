@@ -14,19 +14,11 @@ const Workspace: React.FC = () => {
   const [selectedInterfaceId, setSelectedInterfaceId] = useState<number | null>(
     null,
   );
-  const [selectedVersionId, setSelectedVersionId] = useState<number | null>(
-    null,
-  );
   const [isTreeCollapsed, setIsTreeCollapsed] = useState(false);
   const [treeWidth, setTreeWidth] = useState<number>(200); // 默认最小宽度
 
   const handleSelectInterface = (interfaceId: number | null) => {
     setSelectedInterfaceId(interfaceId);
-    setSelectedVersionId(null); // 切换接口时清空版本选择
-  };
-
-  const handleSelectVersion = (versionId: number) => {
-    setSelectedVersionId(versionId);
   };
 
   // 计算折叠按钮位置
@@ -86,11 +78,7 @@ const Workspace: React.FC = () => {
           style={{ height: '100%', overflowY: 'auto', transition: 'all 0.2s' }}
         >
           {selectedInterfaceId ? (
-            <ApiDetailTabs
-              interfaceId={selectedInterfaceId}
-              versionId={selectedVersionId}
-              onSelectVersion={handleSelectVersion}
-            />
+            <ApiDetailTabs interfaceId={selectedInterfaceId} />
           ) : (
             <Card
               style={{

@@ -115,7 +115,7 @@ const Login: React.FC = () => {
       draw(context: CanvasRenderingContext2D, colorPrimary: string) {
         context.beginPath();
         context.arc(this.x, this.y, this.size, 0, Math.PI * 2);
-        context.fillStyle = colorPrimary + '40';
+        context.fillStyle = `${colorPrimary}40`;
         context.fill();
       }
     }

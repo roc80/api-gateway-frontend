@@ -1,5 +1,4 @@
 import '@umijs/max';
-import defaultSettings from '../config/defaultSettings';
 
 const isHttps = document.location.protocol === 'https:';
 

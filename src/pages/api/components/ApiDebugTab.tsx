@@ -30,7 +30,6 @@ import { getApiErrorMessage, jsonFieldRule } from './shared';
 
 interface ApiDebugTabProps {
   interfaceId: number;
-  versionId: number | null;
   onVersionChange?: () => void;
 }
 
@@ -39,7 +38,6 @@ interface ApiDebugTabProps {
  */
 const ApiDebugTab: React.FC<ApiDebugTabProps> = ({
   interfaceId,
-  versionId: propVersionId,
   onVersionChange,
 }) => {
   const [form] = Form.useForm();
@@ -49,14 +47,14 @@ const ApiDebugTab: React.FC<ApiDebugTabProps> = ({
   const [responseStatus, setResponseStatus] = useState<number | null>(null);
   const [duration, setDuration] = useState<number>(0);
   const [selectedVersionId, setSelectedVersionId] = useState<number | null>(
-    propVersionId,
+    null,
   );
   const [isSaveModalVisible, setIsSaveModalVisible] = useState(false);
   const initialVersionRef = useRef<any>(null);
   const [hasChanges, setHasChanges] = useState(false);
 
   // 获取接口基本信息
-  const { data: interfaceData, loading: interfaceLoading } = useRequest(
+  const { loading: interfaceLoading } = useRequest(
     () => getById({ id: interfaceId }),
     {
       ready: !!interfaceId,
@@ -101,13 +99,6 @@ const ApiDebugTab: React.FC<ApiDebugTabProps> = ({
     setHasChanges(false);
     initialVersionRef.current = null;
   }, [interfaceId]);
-
-  // 当 propVersionId 变化时更新选中版本
-  useEffect(() => {
-    if (propVersionId) {
-      setSelectedVersionId(propVersionId);
-    }
-  }, [propVersionId]);
 
   // 初始化时设置当前版本（只在数据加载完成后执行）
   useEffect(() => {
@@ -201,7 +192,7 @@ const ApiDebugTab: React.FC<ApiDebugTabProps> = ({
     try {
       await form.validateFields();
       setIsSaveModalVisible(true);
-    } catch (error) {
+    } catch {
       message.error('请先完善表单信息');
     }
   };
