@@ -10,28 +10,6 @@ import { signIn, signUp } from '@/services/api-gateway/signController';
 import Settings from '../../../../config/defaultSettings';
 
 const useStyles = createStyles(({ token }) => ({
-  action: {
-    marginLeft: '8px',
-    color: 'rgba(0, 0, 0, 0.2)',
-    fontSize: '24px',
-    verticalAlign: 'middle',
-    cursor: 'pointer',
-    transition: 'color 0.3s',
-    '&:hover': {
-      color: token.colorPrimaryActive,
-    },
-  },
-  lang: {
-    width: 42,
-    height: 42,
-    lineHeight: '42px',
-    position: 'fixed',
-    right: 16,
-    borderRadius: token.borderRadius,
-    ':hover': {
-      backgroundColor: token.colorBgTextHover,
-    },
-  },
   container: {
     display: 'flex',
     flexDirection: 'column',

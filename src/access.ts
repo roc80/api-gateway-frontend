@@ -7,9 +7,8 @@ export default function access(
   const { currentUser } = initialState ?? {};
   return {
     canAdmin:
-      currentUser &&
-      currentUser.roles
-        ?.map((item) => item.code)
-        ?.some((code) => code?.toLowerCase() === 'admin'),
+      currentUser?.roles?.some(
+        (role) => role.code?.toLowerCase() === 'admin',
+      ) ?? false,
   };
 }
