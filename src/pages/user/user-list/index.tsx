@@ -1,7 +1,7 @@
 import type { ProColumns } from '@ant-design/pro-components';
 import { ProFormRadio, ProFormText } from '@ant-design/pro-components';
 import { useRequest } from '@umijs/max';
-import { message } from 'antd';
+import { message, theme } from 'antd';
 import React, { useCallback } from 'react';
 import { CrudForm, CrudTable, createTimeColumn } from '@/components/CrudTable';
 import {
@@ -12,6 +12,7 @@ import {
 
 const UserList: React.FC = () => {
   const [messageApi, contextHolder] = message.useMessage();
+  const { token } = theme.useToken();
 
   const { run: delRun, loading: deleteLoading } = useRequest(deleteUser, {
     manual: true,
@@ -77,7 +78,13 @@ const UserList: React.FC = () => {
         },
       },
       render: (_, record) => (
-        <span style={{ color: record.enable ? '#52c41a' : '#d9d9d9' }}>
+        <span
+          style={{
+            color: record.enable
+              ? token.colorSuccess
+              : token.colorTextQuaternary,
+          }}
+        >
           {record.enable ? '启用' : '禁用'}
         </span>
       ),

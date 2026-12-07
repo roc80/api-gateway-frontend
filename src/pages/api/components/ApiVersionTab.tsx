@@ -1,11 +1,27 @@
-import { useRequest } from '@umijs/max';
-import { Button, Tag, Space, Popconfirm, message, Modal, Form, Input, Select, Switch } from 'antd';
-import type { ProColumns } from '@ant-design/pro-components';
+import type { ActionType, ProColumns } from '@ant-design/pro-components';
 import { ProTable } from '@ant-design/pro-components';
-import { useState, useRef, useEffect } from 'react';
-import type { ActionType } from '@ant-design/pro-components';
+import { useRequest } from '@umijs/max';
+import {
+  Button,
+  Form,
+  Input,
+  Modal,
+  message,
+  Popconfirm,
+  Select,
+  Space,
+  Switch,
+  Tag,
+} from 'antd';
+import { useEffect, useRef, useState } from 'react';
 import { createTimeColumn, updateTimeColumn } from '@/components/CrudTable';
-import { searchInterfaceVersion, updateInterfaceVersion, createInterfaceVersion, deleteInterfaceVersion } from '@/services/api-gateway/interfaceVersionController';
+import {
+  createInterfaceVersion,
+  deleteInterfaceVersion,
+  searchInterfaceVersion,
+  updateInterfaceVersion,
+} from '@/services/api-gateway/interfaceVersionController';
+import { getApiErrorMessage, getMethodColor } from './shared';
 
 // JSON 编辑器组件 - 输入对象，显示为格式化的 JSON 字符串
 const JsonEditor: React.FC<{
@@ -19,7 +35,11 @@ const JsonEditor: React.FC<{
     // null 或 undefined 显示为空
     if (val === null || val === undefined) return '';
     // 空对象显示为格式化的 {}
-    if (typeof val === 'object' && val !== null && Object.keys(val).length === 0) {
+    if (
+      typeof val === 'object' &&
+      val !== null &&
+      Object.keys(val).length === 0
+    ) {
       return '{}';
     }
     // 有内容的对象或字符串
@@ -30,7 +50,9 @@ const JsonEditor: React.FC<{
       try {
         const parsed = JSON.parse(val);
         if (typeof parsed === 'object') {
-          return Object.keys(parsed).length > 0 ? JSON.stringify(parsed, null, 2) : '{}';
+          return Object.keys(parsed).length > 0
+            ? JSON.stringify(parsed, null, 2)
+            : '{}';
         }
         return val;
       } catch {
@@ -68,7 +90,7 @@ const JsonEditor: React.FC<{
       const parsed = JSON.parse(newValue);
       setError('');
       onChange?.(parsed);
-    } catch (err) {
+    } catch {
       setError('JSON 格式错误');
     }
   };
@@ -82,7 +104,11 @@ const JsonEditor: React.FC<{
         rows={rows}
         status={error ? 'error' : undefined}
       />
-      {error && <div style={{ color: '#ff4d4f', fontSize: 12, marginTop: 4 }}>{error}</div>}
+      {error && (
+        <div style={{ color: '#ff4d4f', fontSize: 12, marginTop: 4 }}>
+          {error}
+        </div>
+      )}
     </div>
   );
 };
@@ -92,9 +118,6 @@ const JsonEditor: React.FC<{
 
 interface ApiVersionTabProps {
   interfaceId: number;
-  versionId: number | null;
-  onSelectVersion: (versionId: number) => void;
-  onSwitchToDebug?: () => void;
   onVersionChange?: () => void;
 }
 
@@ -103,9 +126,6 @@ interface ApiVersionTabProps {
  */
 const ApiVersionTab: React.FC<ApiVersionTabProps> = ({
   interfaceId,
-  versionId,
-  onSelectVersion,
-  onSwitchToDebug,
   onVersionChange,
 }) => {
   const actionRef = useRef<ActionType>();
@@ -131,7 +151,7 @@ const ApiVersionTab: React.FC<ApiVersionTabProps> = ({
     },
   ) as { data: any; loading: boolean; refresh: () => void };
 
-  const versions = Array.isArray(data) ? data : (data?.data || []);
+  const versions = Array.isArray(data) ? data : data?.data || [];
 
   // 切换当前版本
   const handleSetCurrent = async (record: any) => {
@@ -147,31 +167,31 @@ const ApiVersionTab: React.FC<ApiVersionTabProps> = ({
         if (v.current) {
           await updateInterfaceVersion(
             { id: v.id },
-            { current: false, httpMethod: v.httpMethod, path: v.path, allowInvoke: v.allowInvoke },
+            {
+              current: false,
+              httpMethod: v.httpMethod,
+              path: v.path,
+              allowInvoke: v.allowInvoke,
+            },
           );
         }
       }
       // 设置目标版本为当前
       await updateInterfaceVersion(
         { id: record.id },
-        { current: true, httpMethod: record.httpMethod, path: record.path, allowInvoke: record.allowInvoke },
+        {
+          current: true,
+          httpMethod: record.httpMethod,
+          path: record.path,
+          allowInvoke: record.allowInvoke,
+        },
       );
 
       messageApi.success('切换成功');
       refresh();
       onVersionChange?.();
     } catch (error: any) {
-      let errorMsg = '切换失败';
-      if (error?.data?.detail) {
-        errorMsg = error.data.detail;
-      } else if (error?.response?.data?.detail) {
-        errorMsg = error.response.data.detail;
-      } else if (error?.detail) {
-        errorMsg = error.detail;
-      } else if (error?.message) {
-        errorMsg = error.message;
-      }
-      messageApi.error(errorMsg);
+      messageApi.error(getApiErrorMessage(error, '切换失败'));
     }
   };
 
@@ -183,17 +203,7 @@ const ApiVersionTab: React.FC<ApiVersionTabProps> = ({
       refresh();
       onVersionChange?.();
     } catch (error: any) {
-      let errorMsg = '删除失败';
-      if (error?.data?.detail) {
-        errorMsg = error.data.detail;
-      } else if (error?.response?.data?.detail) {
-        errorMsg = error.response.data.detail;
-      } else if (error?.detail) {
-        errorMsg = error.detail;
-      } else if (error?.message) {
-        errorMsg = error.message;
-      }
-      messageApi.error(errorMsg);
+      messageApi.error(getApiErrorMessage(error, '删除失败'));
     }
   };
 
@@ -201,7 +211,6 @@ const ApiVersionTab: React.FC<ApiVersionTabProps> = ({
   const handleSave = async () => {
     try {
       const values = await form.validateFields();
-      console.log('handleSave - form values:', values);
 
       // 将 JSON 对象字段转为字符串
       const jsonify = (obj: any) => {
@@ -217,7 +226,12 @@ const ApiVersionTab: React.FC<ApiVersionTabProps> = ({
           if (v.current && v.id !== editingVersion?.id) {
             await updateInterfaceVersion(
               { id: v.id },
-              { current: false, httpMethod: v.httpMethod, path: v.path, allowInvoke: v.allowInvoke },
+              {
+                current: false,
+                httpMethod: v.httpMethod,
+                path: v.path,
+                allowInvoke: v.allowInvoke,
+              },
             );
           }
         }
@@ -230,7 +244,8 @@ const ApiVersionTab: React.FC<ApiVersionTabProps> = ({
           httpMethod: values.httpMethod,
           path: values.path,
           current: values.current || false,
-          allowInvoke: values.allowInvoke !== undefined ? values.allowInvoke : true,
+          allowInvoke:
+            values.allowInvoke !== undefined ? values.allowInvoke : true,
           authType: values.authType || 'NONE',
           requestHeaders: jsonify(values.requestHeaders),
           requestParams: jsonify(values.requestParams),
@@ -239,13 +254,8 @@ const ApiVersionTab: React.FC<ApiVersionTabProps> = ({
           responseExample: jsonify(values.responseExample),
           exampleCode: jsonify(values.exampleCode),
         };
-        console.log('handleSave - updateData:', updateData);
-        console.log('handleSave - editingVersion:', editingVersion);
 
-        await updateInterfaceVersion(
-          { id: editingVersion.id },
-          updateData,
-        );
+        await updateInterfaceVersion({ id: editingVersion.id }, updateData);
         messageApi.success('更新成功');
       } else {
         // 新建
@@ -272,18 +282,7 @@ const ApiVersionTab: React.FC<ApiVersionTabProps> = ({
       refresh();
       onVersionChange?.();
     } catch (error: any) {
-      // 提取错误信息，优先显示 detail 字段
-      let errorMsg = '操作失败';
-      if (error?.data?.detail) {
-        errorMsg = error.data.detail;
-      } else if (error?.response?.data?.detail) {
-        errorMsg = error.response.data.detail;
-      } else if (error?.detail) {
-        errorMsg = error.detail;
-      } else if (error?.message) {
-        errorMsg = error.message;
-      }
-      messageApi.error(errorMsg);
+      messageApi.error(getApiErrorMessage(error, '操作失败'));
     }
   };
 
@@ -291,7 +290,6 @@ const ApiVersionTab: React.FC<ApiVersionTabProps> = ({
   const openModal = (record?: any) => {
     if (record) {
       setEditingVersion(record);
-      console.log('openModal - record:', record);
 
       // 解析 JSON 字段为对象，如果解析失败则使用空对象
       const parseJsonField = (jsonStr: any) => {
@@ -315,7 +313,8 @@ const ApiVersionTab: React.FC<ApiVersionTabProps> = ({
         httpMethod: record.httpMethod || 'GET',
         path: record.path || '',
         current: record.current || false,
-        allowInvoke: record.allowInvoke !== undefined ? record.allowInvoke : true,
+        allowInvoke:
+          record.allowInvoke !== undefined ? record.allowInvoke : true,
         authType: record.authType || 'NONE',
         requestHeaders: parseJsonField(record.requestHeaders),
         requestParams: parseJsonField(record.requestParams),
@@ -324,7 +323,6 @@ const ApiVersionTab: React.FC<ApiVersionTabProps> = ({
         responseExample: parseJsonField(record.responseExample),
         exampleCode: parseJsonField(record.exampleCode),
       };
-      console.log('openModal - formValues:', formValues);
 
       form.setFieldsValue(formValues);
     } else {
@@ -350,16 +348,9 @@ const ApiVersionTab: React.FC<ApiVersionTabProps> = ({
       title: '请求方法',
       dataIndex: 'httpMethod',
       width: 100,
-      render: (_, record) => {
-        const colors: Record<string, string> = {
-          GET: 'green',
-          POST: 'blue',
-          PUT: 'orange',
-          DELETE: 'red',
-          PATCH: 'purple',
-        };
-        return <Tag color={colors[record.httpMethod]}>{record.httpMethod}</Tag>;
-      },
+      render: (_, record) => (
+        <Tag color={getMethodColor(record.httpMethod)}>{record.httpMethod}</Tag>
+      ),
     },
     {
       title: '路径',
@@ -477,12 +468,13 @@ const ApiVersionTab: React.FC<ApiVersionTabProps> = ({
             name="version"
             label="版本号"
             rules={[{ required: true, message: '请输入版本号' }]}
-            tooltip={editingVersion ? "编辑模式下版本号不可修改，如需新版本号请创建新版本" : ""}
+            tooltip={
+              editingVersion
+                ? '编辑模式下版本号不可修改，如需新版本号请创建新版本'
+                : ''
+            }
           >
-            <Input
-              placeholder="例如: v1.0"
-              disabled={!!editingVersion}
-            />
+            <Input placeholder="例如: v1.0" disabled={!!editingVersion} />
           </Form.Item>
 
           <Form.Item
@@ -509,11 +501,20 @@ const ApiVersionTab: React.FC<ApiVersionTabProps> = ({
             <Input placeholder="例如: /api/user/{id}" />
           </Form.Item>
 
-          <Form.Item name="current" label="设为当前版本" valuePropName="checked">
+          <Form.Item
+            name="current"
+            label="设为当前版本"
+            valuePropName="checked"
+          >
             <Switch />
           </Form.Item>
 
-          <Form.Item name="allowInvoke" label="允许调用" valuePropName="checked" initialValue={true}>
+          <Form.Item
+            name="allowInvoke"
+            label="允许调用"
+            valuePropName="checked"
+            initialValue={true}
+          >
             <Switch />
           </Form.Item>
 
@@ -528,55 +529,32 @@ const ApiVersionTab: React.FC<ApiVersionTabProps> = ({
             />
           </Form.Item>
 
-          <Form.Item
-            name="requestHeaders"
-            label="请求头 (JSON)"
-            getValueProps={(value) => ({ value })}
-          >
+          <Form.Item name="requestHeaders" label="请求头 (JSON)">
             <JsonEditor
               placeholder='{"Content-Type": "application/json"}'
               rows={3}
             />
           </Form.Item>
 
-          <Form.Item
-            name="requestParams"
-            label="请求参数 (JSON)"
-            getValueProps={(value) => ({ value })}
-          >
+          <Form.Item name="requestParams" label="请求参数 (JSON)">
             <JsonEditor
               placeholder='{"param1": {"type": "string", "required": true}}'
               rows={3}
             />
           </Form.Item>
 
-          <Form.Item
-            name="requestBody"
-            label="请求体结构 (JSON)"
-            getValueProps={(value) => ({ value })}
-          >
+          <Form.Item name="requestBody" label="请求体结构 (JSON)">
             <JsonEditor
               placeholder='{"name": "string", "age": "number"}'
               rows={3}
             />
           </Form.Item>
 
-          <Form.Item
-            name="responseBody"
-            label="响应体结构 (JSON)"
-            getValueProps={(value) => ({ value })}
-          >
-            <JsonEditor
-              placeholder='{"code": 0, "data": {}}'
-              rows={3}
-            />
+          <Form.Item name="responseBody" label="响应体结构 (JSON)">
+            <JsonEditor placeholder='{"code": 0, "data": {}}' rows={3} />
           </Form.Item>
 
-          <Form.Item
-            name="responseExample"
-            label="响应示例 (JSON)"
-            getValueProps={(value) => ({ value })}
-          >
+          <Form.Item name="responseExample" label="响应示例 (JSON)">
             <JsonEditor
               placeholder='{"code": 0, "data": {}, "message": "success"}'
               rows={3}

@@ -21,6 +21,7 @@ import {
   searchInterfaceVersion,
   updateInterfaceVersion,
 } from '@/services/api-gateway/interfaceVersionController';
+import { getApiErrorMessage, jsonFieldRule } from './shared';
 
 // TODO@lp: 后端需要提供在线调用接口
 // POST /interfaces/{id}/invoke
@@ -29,7 +30,6 @@ import {
 
 interface ApiDebugTabProps {
   interfaceId: number;
-  versionId: number | null;
   onVersionChange?: () => void;
 }
 
@@ -38,7 +38,6 @@ interface ApiDebugTabProps {
  */
 const ApiDebugTab: React.FC<ApiDebugTabProps> = ({
   interfaceId,
-  versionId: propVersionId,
   onVersionChange,
 }) => {
   const [form] = Form.useForm();
@@ -48,14 +47,14 @@ const ApiDebugTab: React.FC<ApiDebugTabProps> = ({
   const [responseStatus, setResponseStatus] = useState<number | null>(null);
   const [duration, setDuration] = useState<number>(0);
   const [selectedVersionId, setSelectedVersionId] = useState<number | null>(
-    propVersionId,
+    null,
   );
   const [isSaveModalVisible, setIsSaveModalVisible] = useState(false);
   const initialVersionRef = useRef<any>(null);
   const [hasChanges, setHasChanges] = useState(false);
 
   // 获取接口基本信息
-  const { data: interfaceData, loading: interfaceLoading } = useRequest(
+  const { loading: interfaceLoading } = useRequest(
     () => getById({ id: interfaceId }),
     {
       ready: !!interfaceId,
@@ -87,10 +86,11 @@ const ApiDebugTab: React.FC<ApiDebugTabProps> = ({
     ? versionsData
     : versionsData?.data || [];
 
-  // 当前选中的版本 - 优先选择 current:true 的版本
+  // 当前生效的版本 - 优先取用户选中的版本，未选中时回退到 current:true 的版本
+  // （若优先取 current 版本，下拉框切换历史版本时表单仍显示旧版本，选择形同虚设）
   const currentVersion =
-    versions.find((v: any) => v.current) ||
     versions.find((v: any) => v.id === selectedVersionId) ||
+    versions.find((v: any) => v.current) ||
     versions[0];
 
   // 当 interfaceId 变化时重置选中版本和表单状态
@@ -99,20 +99,6 @@ const ApiDebugTab: React.FC<ApiDebugTabProps> = ({
     setHasChanges(false);
     initialVersionRef.current = null;
   }, [interfaceId]);
-
-  // 调试日志
-  console.log('ApiDebugTab - interfaceId:', interfaceId);
-  console.log('ApiDebugTab - versionsLoading:', versionsLoading);
-  console.log('ApiDebugTab - versions:', versions);
-  console.log('ApiDebugTab - selectedVersionId:', selectedVersionId);
-  console.log('ApiDebugTab - currentVersion:', currentVersion);
-
-  // 当 propVersionId 变化时更新选中版本
-  useEffect(() => {
-    if (propVersionId) {
-      setSelectedVersionId(propVersionId);
-    }
-  }, [propVersionId]);
 
   // 初始化时设置当前版本（只在数据加载完成后执行）
   useEffect(() => {
@@ -163,17 +149,6 @@ const ApiDebugTab: React.FC<ApiDebugTabProps> = ({
     return jsonStr;
   };
 
-  const getMethodColor = (method: string) => {
-    const colors: Record<string, string> = {
-      GET: 'green',
-      POST: 'blue',
-      PUT: 'orange',
-      DELETE: 'red',
-      PATCH: 'purple',
-    };
-    return colors[method?.toUpperCase()] || 'default';
-  };
-
   // 发送请求
   const handleSend = async () => {
     if (!currentVersion?.allowInvoke) {
@@ -203,17 +178,7 @@ const ApiDebugTab: React.FC<ApiDebugTabProps> = ({
       setResponseData(response);
       setDuration(Date.now() - startTime);
     } catch (error: any) {
-      // 提取错误信息，优先显示 detail 字段
-      let errorMsg = '请求失败';
-      if (error?.data?.detail) {
-        errorMsg = error.data.detail;
-      } else if (error?.response?.data?.detail) {
-        errorMsg = error.response.data.detail;
-      } else if (error?.detail) {
-        errorMsg = error.detail;
-      } else if (error?.message) {
-        errorMsg = error.message;
-      }
+      const errorMsg = getApiErrorMessage(error, '请求失败');
       message.error(errorMsg);
       setResponseStatus(500);
       setResponseData({ error: errorMsg, timestamp: new Date().toISOString() });
@@ -227,7 +192,7 @@ const ApiDebugTab: React.FC<ApiDebugTabProps> = ({
     try {
       await form.validateFields();
       setIsSaveModalVisible(true);
-    } catch (error) {
+    } catch {
       message.error('请先完善表单信息');
     }
   };
@@ -303,18 +268,7 @@ const ApiDebugTab: React.FC<ApiDebugTabProps> = ({
       // 通知父组件版本已变化
       onVersionChange?.();
     } catch (error: any) {
-      // 提取错误信息，优先显示 detail 字段
-      let errorMsg = '保存失败';
-      if (error?.data?.detail) {
-        errorMsg = error.data.detail;
-      } else if (error?.response?.data?.detail) {
-        errorMsg = error.response.data.detail;
-      } else if (error?.detail) {
-        errorMsg = error.detail;
-      } else if (error?.message) {
-        errorMsg = error.message;
-      }
-      message.error(errorMsg);
+      message.error(getApiErrorMessage(error, '保存失败'));
     }
   };
 
@@ -346,7 +300,6 @@ const ApiDebugTab: React.FC<ApiDebugTabProps> = ({
               value={selectedVersionId}
               onChange={setSelectedVersionId}
               options={versions.map((v: any) => ({
-                key: v.id,
                 value: v.id,
                 label: `${v.version}${v.current ? ' (当前)' : ''}`,
               }))}
@@ -436,21 +389,7 @@ const ApiDebugTab: React.FC<ApiDebugTabProps> = ({
                 label: '请求头',
                 forceRender: true,
                 children: (
-                  <Form.Item
-                    name="requestHeaders"
-                    rules={[
-                      {
-                        validator: async (_, value) => {
-                          if (!value) return;
-                          try {
-                            JSON.parse(value);
-                          } catch {
-                            throw new Error('请输入有效的 JSON');
-                          }
-                        },
-                      },
-                    ]}
-                  >
+                  <Form.Item name="requestHeaders" rules={[jsonFieldRule]}>
                     <Input.TextArea
                       style={{ height: 200 }}
                       placeholder='{"Content-Type": "application/json"}'
@@ -463,21 +402,7 @@ const ApiDebugTab: React.FC<ApiDebugTabProps> = ({
                 label: '请求参数',
                 forceRender: true,
                 children: (
-                  <Form.Item
-                    name="requestParams"
-                    rules={[
-                      {
-                        validator: async (_, value) => {
-                          if (!value) return;
-                          try {
-                            JSON.parse(value);
-                          } catch {
-                            throw new Error('请输入有效的 JSON');
-                          }
-                        },
-                      },
-                    ]}
-                  >
+                  <Form.Item name="requestParams" rules={[jsonFieldRule]}>
                     <Input.TextArea
                       style={{ height: 200 }}
                       placeholder='{"param1": {"type": "string", "required": true, "description": "参数1"}}'
@@ -490,21 +415,7 @@ const ApiDebugTab: React.FC<ApiDebugTabProps> = ({
                 label: '请求体',
                 forceRender: true,
                 children: (
-                  <Form.Item
-                    name="requestBody"
-                    rules={[
-                      {
-                        validator: async (_, value) => {
-                          if (!value) return;
-                          try {
-                            JSON.parse(value);
-                          } catch {
-                            throw new Error('请输入有效的 JSON');
-                          }
-                        },
-                      },
-                    ]}
-                  >
+                  <Form.Item name="requestBody" rules={[jsonFieldRule]}>
                     <Input.TextArea
                       style={{ height: 200 }}
                       placeholder='{"name": "string", "age": "number"}'

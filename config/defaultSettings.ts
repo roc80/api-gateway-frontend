@@ -16,7 +16,8 @@ const Settings: ProLayoutProps & {
   fixSiderbar: false,
   colorWeak: false,
   title: 'API Gateway',
-  pwa: true,
+  // 未启用 umi 的 pwa 插件，置为 false；global.tsx 据此清理历史部署遗留的 Service Worker
+  pwa: false,
   logo: '/logo.svg',
   iconfontUrl: '',
   token: {

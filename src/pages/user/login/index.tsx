@@ -10,28 +10,6 @@ import { signIn, signUp } from '@/services/api-gateway/signController';
 import Settings from '../../../../config/defaultSettings';
 
 const useStyles = createStyles(({ token }) => ({
-  action: {
-    marginLeft: '8px',
-    color: 'rgba(0, 0, 0, 0.2)',
-    fontSize: '24px',
-    verticalAlign: 'middle',
-    cursor: 'pointer',
-    transition: 'color 0.3s',
-    '&:hover': {
-      color: token.colorPrimaryActive,
-    },
-  },
-  lang: {
-    width: 42,
-    height: 42,
-    lineHeight: '42px',
-    position: 'fixed',
-    right: 16,
-    borderRadius: token.borderRadius,
-    ':hover': {
-      backgroundColor: token.colorBgTextHover,
-    },
-  },
   container: {
     display: 'flex',
     flexDirection: 'column',
@@ -137,7 +115,7 @@ const Login: React.FC = () => {
       draw(context: CanvasRenderingContext2D, colorPrimary: string) {
         context.beginPath();
         context.arc(this.x, this.y, this.size, 0, Math.PI * 2);
-        context.fillStyle = colorPrimary + '40';
+        context.fillStyle = `${colorPrimary}40`;
         context.fill();
       }
     }
@@ -176,6 +154,7 @@ const Login: React.FC = () => {
     };
 
     // 动画循环
+    let rafId = 0;
     const animate = () => {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       particles.forEach((p) => {
@@ -183,23 +162,23 @@ const Login: React.FC = () => {
         p.draw(ctx, token.colorPrimary);
       });
       drawLines();
-      requestAnimationFrame(animate);
+      rafId = requestAnimationFrame(animate);
     };
     animate();
 
     return () => {
+      cancelAnimationFrame(rafId);
       window.removeEventListener('resize', resizeCanvas);
     };
   }, [token]);
 
   // 如果已登录，跳转到首页
   useEffect(() => {
-    const checkLoginStatus = async () => {
-      if (initialState?.currentUser) {
-        history.push('/');
-      }
-    };
-    checkLoginStatus();
+    if (initialState?.currentUser) {
+      history.push('/');
+    }
+    // 仅在挂载时检查一次登录状态
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const fetchUserInfo = async () => {
     if (!initialState?.fetchUserInfo) {
@@ -250,8 +229,8 @@ const Login: React.FC = () => {
         message.error('获取用户信息失败，请重新登录');
       }
     } catch (error: any) {
-      console.log('登录异常:', error.response.data.detail);
-      message.error(error.response.data.detail);
+      // 网络错误时 error.response 可能不存在，使用可选链并回退到通用提示
+      message.error(error?.response?.data?.detail || '登录失败，请重试');
     }
   };
   const handleRegister = async (body: API.SignUpDto) => {
@@ -266,7 +245,6 @@ const Login: React.FC = () => {
       setLoginType('login');
     } catch (error: any) {
       const defaultRegisterFailureMessage = '注册失败，请重试！';
-      console.log('注册异常:', error);
 
       // 处理不同的错误状态码
       const statusCode = error?.response?.status;

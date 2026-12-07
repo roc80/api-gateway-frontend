@@ -49,7 +49,12 @@ export const AvatarDropdown: React.FC<GlobalHeaderRightProps> = ({
    * 退出登录，并且将当前的 url 保存
    */
   const loginOut = async () => {
-    await signOut();
+    try {
+      await signOut();
+    } catch (error) {
+      // 登出接口失败不阻断跳转：本地登录态已清除，仍应回到登录页
+      console.warn('signOut 请求失败:', error);
+    }
     const { search, pathname } = window.location;
     const urlParams = new URL(window.location.href).searchParams;
     const searchParams = new URLSearchParams({

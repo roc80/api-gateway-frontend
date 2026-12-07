@@ -1,12 +1,23 @@
-import { Tag, Space, Card, Select } from 'antd';
-import type { ProColumns } from '@ant-design/pro-components';
+import type { ActionType, ProColumns } from '@ant-design/pro-components';
 import { ProTable } from '@ant-design/pro-components';
-import { useState, useRef, useEffect } from 'react';
-import type { ActionType } from '@ant-design/pro-components';
 import { useRequest } from '@umijs/max';
+import { Card, Select, Space, Tag } from 'antd';
+import { useRef, useState } from 'react';
 import { createTimeColumn } from '@/components/CrudTable';
 import { searchInterfaceCallLog } from '@/services/api-gateway/interfaceCallLogController';
 import { searchInterfaceVersion } from '@/services/api-gateway/interfaceVersionController';
+
+/** 安全解析 JSON，失败时原样返回字符串，避免渲染日志数据时抛错 */
+const safeParseJson = (value: any): unknown => {
+  if (typeof value === 'string') {
+    try {
+      return JSON.parse(value);
+    } catch {
+      return value;
+    }
+  }
+  return value;
+};
 
 interface ApiCallLogTabProps {
   interfaceId: number;
@@ -39,18 +50,15 @@ const ApiCallLogTab: React.FC<ApiCallLogTabProps> = ({ interfaceId }) => {
     },
   ) as { data: any };
 
-  const versions = Array.isArray(versionsData) ? versionsData : (versionsData?.data || []);
+  const versions = Array.isArray(versionsData)
+    ? versionsData
+    : versionsData?.data || [];
 
   // 版本选项
   const versionOptions = versions.map((v: any) => ({
     value: v.id,
     label: `${v.version}${v.current ? ' (当前)' : ''}`,
   }));
-
-  // 当 interfaceId 变化时刷新表格
-  useEffect(() => {
-    actionRef.current?.reload();
-  }, [interfaceId]);
 
   const columns: ProColumns<any>[] = [
     createTimeColumn<any>({
@@ -72,7 +80,10 @@ const ApiCallLogTab: React.FC<ApiCallLogTabProps> = ({ interfaceId }) => {
       dataIndex: 'statusCode',
       width: 100,
       render: (_, record) => {
-        const color = record.statusCode >= 200 && record.statusCode < 300 ? 'success' : 'error';
+        const color =
+          record.statusCode >= 200 && record.statusCode < 300
+            ? 'success'
+            : 'error';
         return <Tag color={color}>{record.statusCode || '-'}</Tag>;
       },
     },
@@ -103,7 +114,7 @@ const ApiCallLogTab: React.FC<ApiCallLogTabProps> = ({ interfaceId }) => {
       hideInSearch: true,
       render: (_, record) => {
         if (!record.requestData) return '-';
-        const data = typeof record.requestData === 'string' ? JSON.parse(record.requestData) : record.requestData;
+        const data = safeParseJson(record.requestData);
         return (
           <details>
             <summary style={{ cursor: 'pointer' }}>查看</summary>
@@ -130,7 +141,7 @@ const ApiCallLogTab: React.FC<ApiCallLogTabProps> = ({ interfaceId }) => {
       hideInSearch: true,
       render: (_, record) => {
         if (!record.responseData) return '-';
-        const data = typeof record.responseData === 'string' ? JSON.parse(record.responseData) : record.responseData;
+        const data = safeParseJson(record.responseData);
         return (
           <details>
             <summary style={{ cursor: 'pointer' }}>查看</summary>
@@ -180,14 +191,19 @@ const ApiCallLogTab: React.FC<ApiCallLogTabProps> = ({ interfaceId }) => {
       <ProTable<any>
         columns={columns}
         rowKey="id"
-        request={async () => {
+        params={{
+          apiId: interfaceId,
+          versionId: versionFilter,
+          success: statusFilter,
+        }}
+        request={async (params) => {
           const response = await searchInterfaceCallLog({
-            page: 1,
-            size: 50,
+            page: params.current || 1,
+            size: params.pageSize || 20,
             request: {
-              apiId: interfaceId,
-              versionId: versionFilter,
-              success: statusFilter,
+              apiId: params.apiId,
+              versionId: params.versionId,
+              success: params.success,
             },
           });
           return {

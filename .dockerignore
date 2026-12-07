@@ -10,5 +10,8 @@ dist
 .vscode
 .idea
 *.iml
-TARGET.md
-MEMORY.md
+*.md
+doc
+.github
+.husky
+.claude

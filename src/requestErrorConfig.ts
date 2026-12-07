@@ -19,6 +19,9 @@ interface ResponseStructure {
   showType?: ErrorShowType;
 }
 
+// 标记是否正在处理认证失效跳转，避免并发请求同时 401 时重复提示与跳转
+let authRedirecting = false;
+
 /**
  * @name 错误处理
  * pro 自带的错误处理， 可以在这里做自己的改动
@@ -44,11 +47,14 @@ export const errorConfig: RequestConfig = {
 
       // 处理 401 未授权错误
       if (error.response?.status === 401 || error.response?.status === 403) {
-        message.warning('登录已过期，请重新登录');
-        // 延迟跳转，确保消息有时间显示
-        setTimeout(() => {
-          window.location.replace('/user/login');
-        }, 1000);
+        if (!authRedirecting) {
+          authRedirecting = true;
+          message.warning('登录已过期，请重新登录');
+          // 延迟跳转，确保消息有时间显示
+          setTimeout(() => {
+            window.location.replace('/user/login');
+          }, 1000);
+        }
         return;
       }
 
@@ -112,10 +118,8 @@ export const errorConfig: RequestConfig = {
   // 响应拦截器
   responseInterceptors: [
     (response) => {
-      const { data } = response as unknown as ResponseStructure;
-      if (data?.success === false) {
-        message.error('请求失败！');
-      }
+      // 业务失败（success === false）由 umi 内置拦截器调用 errorThrower 抛出 BizError，
+      // 再由上方 errorHandler 按具体 errorMessage 提示，这里不再重复弹错。
       return response;
     },
   ],
