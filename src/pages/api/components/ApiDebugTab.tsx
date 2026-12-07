@@ -88,10 +88,11 @@ const ApiDebugTab: React.FC<ApiDebugTabProps> = ({
     ? versionsData
     : versionsData?.data || [];
 
-  // 当前选中的版本 - 优先选择 current:true 的版本
+  // 当前生效的版本 - 优先取用户选中的版本，未选中时回退到 current:true 的版本
+  // （若优先取 current 版本，下拉框切换历史版本时表单仍显示旧版本，选择形同虚设）
   const currentVersion =
-    versions.find((v: any) => v.current) ||
     versions.find((v: any) => v.id === selectedVersionId) ||
+    versions.find((v: any) => v.current) ||
     versions[0];
 
   // 当 interfaceId 变化时重置选中版本和表单状态
